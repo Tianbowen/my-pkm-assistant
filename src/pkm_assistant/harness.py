@@ -1,0 +1,32 @@
+# 今天的主角，核心循环
+from . import llm, tools
+from .config import Config
+
+# model_dump() 把对象转成字典
+# exclude_none=True 把 值为 None的字段丢掉 (比如 工具调用消息里 content 是 None， 丢掉省的传一堆空值)
+# OpenAI 对消息的角色 已知有
+# user 人 代表 用户的输入
+# assistant 模型 代表 模型的回复
+    # assistant 有两种 形态
+    # 给答案 具有 content 字段，是一段文本
+    # 要调用工具 不带文字, 带 tool_calls 字段，我要调xx，参数是...
+# tool 程序 代表工具
+# system 系统 代表设定 AI的身份/规则/背景 放在最前面
+
+MAX_ROUNDS = 10
+
+def run(config: Config, user_request):
+    messages = [{"role": "user", "content": user_request}]
+
+    for _ in range(MAX_ROUNDS):
+        message = llm.chat(config=config, messages=messages, tools=tools.TOOLS)
+
+        if not message.tool_calls:
+            return message.content
+
+        messages.append(message.model_dump(exclude_none=True)) # <- 把 assistant 消息塞回 。可以解释为： 把模型返回的对象转成干净的字典，塞回对话历史
+        for call in message.tool_calls:
+            result = tools.FUNCTIONS[call.function.name](call.function.arguments)
+            messages.append({"role": "tool", "tool_call_id": call.id, "content": result})
+
+    return f"达到最大轮数 {MAX_ROUNDS}，仍未得到最终答案" # <- 2: 防死循环
