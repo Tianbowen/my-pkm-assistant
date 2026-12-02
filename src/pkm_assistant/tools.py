@@ -15,10 +15,62 @@ TOOLS = [
                 "required": ["text"],
             },
         },
+    },
+    {
+        "type": "function",
+        "function": {
+            "name": "read_file",
+            "description": "读取指定路径的文件内容并返回。文件不存在或不可读时返回错误信息。",
+            "parameters": {
+                "type": "object",
+                "properties": {"path": {"type": "string", "description": "要读取的文件路径"}},
+                "required": ["path"]
+            },
+        },
+    },
+    {
+        "type": "function",
+        "function": {
+            "name": "write_file",
+            "description": "把 content 写入指定路径的文件（会覆盖原内容）。",
+            "parameters": {
+                "type": "object",
+                "properties": {"path": {"type": "string", "description": "要写入的文件路径", "content": {"type": "string", "description": "要写入文件的完整内容"}}},
+                "required": ["path", "content"]
+            }
+        }
     }
 ]
 
 def echo(arguments_json):
     return json.loads(arguments_json)["text"]
 
-FUNCTIONS = {"echo": echo}
+# 实现 read_file函数，不能因为tool的调用报错导致整个程序崩溃，所以必须进行捕获异常处理，同时 要返回错误信息提供给大模型进行参考是否返回答案或者继续调用工具。
+def read_file(arguments_json):
+    args = json.loads(arguments_json)
+    path = args["path"]
+    try:
+        with open(path, "r", encoding="utf-8") as f:
+            return f.read()
+    except FileNotFoundError:
+        return f"错误：文件不存在：{path}"
+    except IsADirectoryError:
+        return f"错误：{path}是目录，不是文件"
+    except PermissionError:
+        return f"错误：没有权限读取:{path}"
+    except Exception as e:
+        return f"错误：读取失败：{e}"
+
+# 实现 write_file函数，不能因为tool的调用报错导致整个程序崩溃，所以必须进行捕获异常处理，同时 要返回错误信息提供给大模型进行参考下一步是返回答案还是继续调用工具。
+def write_file(arguments_json):
+    args = json.loads(arguments_json)
+    path = args["path"]
+    content = args["content"]
+    try:
+        with open(path, "w", encoding="utf-8") as f:
+            f.write(content)
+        return f"成功：已写入 {path}"
+    except Exception as e:
+        return f"错误：写入失败: {e}"
+
+FUNCTIONS = {"echo": echo, "read_file": read_file, "write_file": write_file}
