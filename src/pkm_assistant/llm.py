@@ -1,4 +1,5 @@
 # 多了 tools 参数
+import logging
 from openai import OpenAI
 from .config import Config
 
@@ -34,4 +35,5 @@ def chat(config: Config, messages, tools=None):
         kwargs["tools"] = tools # 相比纯聊天，多了 tools 参数
     resp = client.chat.completions.create(**kwargs)
     config.total_tokens += resp.usage.total_tokens # <- 成本累计
+    logging.getLogger("pkm_assistant").info("模型调用完成，本轮 %s tokens", resp.usage.total_tokens)
     return resp.choices[0].message

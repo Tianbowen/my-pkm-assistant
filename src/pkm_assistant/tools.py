@@ -1,5 +1,8 @@
 # 今天的新东西：工具的JSON描述 + 实现
 import json
+# Day 6 备份回滚能力
+import shutil # shutil 是 Python 标准库，全称是 shell utilities(shell 工具), 提供文件和目录的高级操作，无需额外安装
+from pathlib import Path
 
 # 根据整个代码判断，声明一个工具 echo 是一个 方法，参数是text，然后返回text， 用全局变量 FUNCTIONS 来声明 工具列表
 
@@ -24,7 +27,7 @@ TOOLS = [
             "parameters": {
                 "type": "object",
                 "properties": {"path": {"type": "string", "description": "要读取的文件路径"}},
-                "required": ["path"]
+                "required": ["path"],
             },
         },
     },
@@ -35,8 +38,23 @@ TOOLS = [
             "description": "把 content 写入指定路径的文件（会覆盖原内容）。",
             "parameters": {
                 "type": "object",
-                "properties": {"path": {"type": "string", "description": "要写入的文件路径", "content": {"type": "string", "description": "要写入文件的完整内容"}}},
-                "required": ["path", "content"]
+                "properties": {
+                    "path": {"type": "string", "description": "要写入的文件路径"},
+                    "content": {"type": "string", "description": "要写入文件的完整内容"},
+                },
+                "required": ["path", "content"],
+            },
+        },
+    },
+    {
+        "type": "function",
+        "function": {
+            "name": "rollback",
+            "description": "把指定文件回滚到最近一次写入前的备份状态（若存在.bak备份）。",
+            "parameters": {
+                "type": "object",
+                "properties": {"path": {"type": "string", "description": "要回滚的文件路径"}},
+                "required": ["path"],
             }
         }
     }
@@ -62,15 +80,32 @@ def read_file(arguments_json):
         return f"错误：读取失败：{e}"
 
 # 实现 write_file函数，不能因为tool的调用报错导致整个程序崩溃，所以必须进行捕获异常处理，同时 要返回错误信息提供给大模型进行参考下一步是返回答案还是继续调用工具。
+# 回滚备份能力
 def write_file(arguments_json):
     args = json.loads(arguments_json)
     path = args["path"]
     content = args["content"]
     try:
+        if Path(path).exists():
+            shutil.copy(path, path + ".bak") # 将文件从源路径复制到目标路径
         with open(path, "w", encoding="utf-8") as f:
             f.write(content)
         return f"成功：已写入 {path}"
     except Exception as e:
         return f"错误：写入失败: {e}"
 
-FUNCTIONS = {"echo": echo, "read_file": read_file, "write_file": write_file}
+# rollback函数 回滚备份
+def rollback(arguments_json):
+    args = json.loads(arguments_json)
+    path = args["path"]
+    bak = path + ".bak"
+    try:
+        if not Path(bak).exists():
+            return f"错误：没有找到备份 {bak}，无法回滚"
+        shutil.copy(bak, path)  # 用备份覆盖回源文件
+        return f"成功：已从备份回滚恢复 {path}"
+    except Exception as e:
+        return f"错误：回滚失败： {e}"
+
+FUNCTIONS = {"echo": echo, "read_file": read_file, "write_file": write_file, "rollback": rollback}
+

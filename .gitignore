@@ -13,6 +13,12 @@ venv/
 data/
 logs/
 
+# 回滚备份（write_file 自动生成的 .bak）
+*.bak
+
+# 测试临时文件
+test*.txt
+
 # 编辑器
 .vscode/
 .idea/

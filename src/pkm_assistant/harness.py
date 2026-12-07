@@ -1,4 +1,5 @@
 # 今天的主角，核心循环
+import logging
 from . import llm, tools
 from .config import Config
 
@@ -15,6 +16,8 @@ from .config import Config
 
 MAX_ROUNDS = 10
 
+logger = logging.getLogger("pkm_assistant")
+
 def run(config: Config, user_request):
     messages = [{"role": "user", "content": user_request}]
 
@@ -26,7 +29,10 @@ def run(config: Config, user_request):
 
         messages.append(message.model_dump(exclude_none=True)) # <- 把 assistant 消息塞回 。可以解释为： 把模型返回的对象转成干净的字典，塞回对话历史
         for call in message.tool_calls:
-            result = tools.FUNCTIONS[call.function.name](call.function.arguments)
+            name = call.function.name
+            logger.info("调用工具 %s, 参数 %s", name, call.function.arguments)
+            result = tools.FUNCTIONS[name](call.function.arguments)
+            logger.info("工具 %s 返回: %s", name, result[:80])
             messages.append({"role": "tool", "tool_call_id": call.id, "content": result})
 
     return f"达到最大轮数 {MAX_ROUNDS}，仍未得到最终答案" # <- 2: 防死循环

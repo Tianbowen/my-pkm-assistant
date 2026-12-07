@@ -12,8 +12,8 @@ import os
 class Config:
     def __init__(self):
         self.api_key = os.environ["LLM_API_KEY"]
-        self.base_url = os.environ["LLM_BASE_URL"]
-        self.model = os.environ["LLM_MODEL"]
+        self.base_url = os.getenv("LLM_BASE_URL","https://token-plan.cn-beijing.maas.aliyuncs.com/compatible-mode/v1")
+        self.model = os.getenv("LLM_MODEL", "deepseek-v4.1-flash")
         self.total_tokens = 0
 
     def report(self):
