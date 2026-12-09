@@ -18,16 +18,21 @@ MAX_ROUNDS = 10
 
 logger = logging.getLogger("pkm_assistant")
 
-def run(config: Config, user_request):
-    messages = [{"role": "user", "content": user_request}]
+def run(config: Config, user_request, messages= None):
+    if messages is None:
+        messages = []
+    messages.append({"role": "user", "content": user_request})
 
     for _ in range(MAX_ROUNDS):
         message = llm.chat(config=config, messages=messages, tools=tools.TOOLS)
 
+        # 记住这一轮 assistant 的话(可能是 tool_calls, 也可能是最终答案)
+        messages.append(message.model_dump(exclude_none=True))
+
         if not message.tool_calls:
             return message.content
 
-        messages.append(message.model_dump(exclude_none=True)) # <- 把 assistant 消息塞回 。可以解释为： 把模型返回的对象转成干净的字典，塞回对话历史
+        # messages.append(message.model_dump(exclude_none=True)) # <- 把 assistant 消息塞回 。可以解释为： 把模型返回的对象转成干净的字典，塞回对话历史
         for call in message.tool_calls:
             name = call.function.name
             logger.info("调用工具 %s, 参数 %s", name, call.function.arguments)
