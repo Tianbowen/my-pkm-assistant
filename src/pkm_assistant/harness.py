@@ -21,6 +21,9 @@ logger = logging.getLogger("pkm_assistant")
 def run(config: Config, user_request, messages= None):
     if messages is None:
         messages = []
+
+    if not messages:     # 历史为空 = 会话刚开始，先放 system 消息
+        messages.append({"role": "system", "content": config.system_prompt})
     messages.append({"role": "user", "content": user_request})
 
     for _ in range(MAX_ROUNDS):

@@ -15,6 +15,9 @@ class Config:
         self.base_url = os.getenv("LLM_BASE_URL","https://token-plan.cn-beijing.maas.aliyuncs.com/compatible-mode/v1")
         self.model = os.getenv("LLM_MODEL", "deepseek-v4.1-flash")
         self.total_tokens = 0
+        self.system_prompt = (
+            "你是一个「个人知识工作助手」。规则：用中文回答，回答必须是一个不超过15个字的短句。" # 用不超过15个字 这条规则，是为了让效果肉眼可见--方便验证
+        )
 
     def report(self):
         return f"累计消耗：{self.total_tokens} tokens"
