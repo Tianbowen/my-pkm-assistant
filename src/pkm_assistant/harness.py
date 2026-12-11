@@ -16,6 +16,8 @@ from .config import Config
 
 MAX_ROUNDS = 10
 
+MAX_HISTORY = 4 # 最多保留的历史消息数(不含 system)。先设置小，方便验证；实际可调大
+
 logger = logging.getLogger("pkm_assistant")
 
 def run(config: Config, user_request, messages= None):
@@ -25,6 +27,7 @@ def run(config: Config, user_request, messages= None):
     if not messages:     # 历史为空 = 会话刚开始，先放 system 消息
         messages.append({"role": "system", "content": config.system_prompt})
     messages.append({"role": "user", "content": user_request})
+    trim(messages=messages) # 从第1条开始删除，砍掉最旧的中间部分
 
     for _ in range(MAX_ROUNDS):
         message = llm.chat(config=config, messages=messages, tools=tools.TOOLS)
@@ -44,3 +47,10 @@ def run(config: Config, user_request, messages= None):
             messages.append({"role": "tool", "tool_call_id": call.id, "content": result})
 
     return f"达到最大轮数 {MAX_ROUNDS}，仍未得到最终答案" # <- 2: 防死循环
+
+def trim(messages):
+    overflow = len(messages) - (MAX_HISTORY + 1) # +1 是 system
+    if overflow > 0:
+        # python del语法：这里为什么用del 而不是 先截取第1条，在跳过旧历史，截取最新的 而生成新对象
+        del messages[1: 1 + overflow] # 原地删除 引用不断, 跳过第0条，因为第0条是 system 消息
+        logger.info("上下文超限，截断 %d 条最旧消息", overflow)
