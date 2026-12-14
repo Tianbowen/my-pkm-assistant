@@ -1,5 +1,6 @@
 # 配置 抽成类
 import os
+from .memory import long_term
 
 # 定义class 语法 class 类名:
 
@@ -15,8 +16,11 @@ class Config:
         self.base_url = os.getenv("LLM_BASE_URL","https://token-plan.cn-beijing.maas.aliyuncs.com/compatible-mode/v1")
         self.model = os.getenv("LLM_MODEL", "deepseek-v4.1-flash")
         self.total_tokens = 0
+        prefs = long_term.load_preferences()
         self.system_prompt = (
-            "你是一个「个人知识工作助手」。规则：用中文回答，回答必须是一个不超过15个字的短句。" # 用不超过15个字 这条规则，是为了让效果肉眼可见--方便验证
+            # "你是一个「个人知识工作助手」。规则：用中文回答，回答必须是一个不超过15个字的短句。" # 用不超过15个字 这条规则，是为了让效果肉眼可见--方便验证
+            "你是一个「个人知识工作助手」，能读写文件，审查代码，记住用户偏好。回答用中文，简洁清楚。"
+            + (f"已记住的用户偏好：{prefs}" if prefs else "")
         )
 
     def report(self):

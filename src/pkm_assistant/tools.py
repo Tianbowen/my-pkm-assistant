@@ -3,6 +3,8 @@ import json
 # Day 6 备份回滚能力
 import shutil # shutil 是 Python 标准库，全称是 shell utilities(shell 工具), 提供文件和目录的高级操作，无需额外安装
 from pathlib import Path
+# Day 11 长期记忆
+from .memory import long_term
 
 # 根据整个代码判断，声明一个工具 echo 是一个 方法，参数是text，然后返回text， 用全局变量 FUNCTIONS 来声明 工具列表
 
@@ -57,7 +59,22 @@ TOOLS = [
                 "required": ["path"],
             }
         }
-    }
+    },
+    {
+        "type": "function",
+        "function": {
+            "name": "set_preference",
+            "description": "保存一条用户偏好到长期记忆，跨会话保留。",
+            "parameters": {
+                "type": "object",
+                "properties": {
+                    "key": {"type": "string", "description": "偏好名称，如 language"},
+                    "value": {"type": "string", "description": "偏好值，如 Python"},
+                },
+                "required": ["key", "value"],
+            },
+        },
+    },
 ]
 
 def echo(arguments_json):
@@ -107,5 +124,12 @@ def rollback(arguments_json):
     except Exception as e:
         return f"错误：回滚失败： {e}"
 
-FUNCTIONS = {"echo": echo, "read_file": read_file, "write_file": write_file, "rollback": rollback}
+# 设置个人偏好
+def set_preference(arguments_json):
+    args = json.loads(arguments_json)
+    prefs = long_term.load_preferences() # 读全量
+    prefs[args["key"]] = args["value"] # 更新一句
+    long_term.save_preferences(prefs) # 写回全量
+    return f"成功：已记住偏好 {args['key']} = {args['value']}"
 
+FUNCTIONS = {"echo": echo, "read_file": read_file, "write_file": write_file, "rollback": rollback, "set_preference": set_preference}
