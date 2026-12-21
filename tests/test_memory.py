@@ -20,3 +20,8 @@ def test_long_term_roundtrip(tmp_path, monkeypatch):
     monkeypatch.setattr(long_term, "PREF_FILE", tmp_path / "prefs.json")
     long_term.save_preferences({"language": "Python"})
     assert long_term.load_preferences() == {"language": "Python"}
+
+def test_long_term_load_corrupted(tmp_path, monkeypatch):
+    monkeypatch.setattr(long_term, "PREF_FILE", tmp_path / "bad.json")
+    (tmp_path / "bad.json").write_text("这不是合法 JSON{", encoding="utf-8")
+    assert long_term.load_preferences() == {} # 损坏文件返回空，不崩

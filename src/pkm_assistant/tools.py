@@ -64,7 +64,8 @@ TOOLS = [
         "type": "function",
         "function": {
             "name": "set_preference",
-            "description": "保存一条用户偏好到长期记忆，跨会话保留。",
+            # "description": "保存一条用户偏好到长期记忆，跨会话保留。",
+            "description": "保存用户明确表达的长期偏好（如常用编程语言）。不要保存临时的一次性说法。",
             "parameters": {
                 "type": "object",
                 "properties": {
