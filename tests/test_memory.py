@@ -2,12 +2,12 @@ from src.pkm_assistant.harness import trim, MAX_HISTORY
 from src.pkm_assistant.memory import long_term
 
 def test_trim_keeps_system():
-    messages = [{"role": "system"}] + [{"role": "user"}] * 10
+    messages = [{"role": "system"}] + [{"role": "user"}] * (MAX_HISTORY + 5)
     trim(messages=messages)
     assert messages[0] == {"role": "system"} # system 还在最前面
 
 def test_trim_truncates_to_window():
-    messages = [{"role": "system"}] + [{"role": "user"}] * 10
+    messages = [{"role": "system"}] + [{"role": "user"}] * (MAX_HISTORY + 5)
     trim(messages=messages)
     assert len(messages) == MAX_HISTORY + 1 # system + 最近 MAX_HISTORY 条
 

@@ -16,7 +16,7 @@ from .config import Config
 
 MAX_ROUNDS = 10
 
-MAX_HISTORY = 4 # 最多保留的历史消息数(不含 system)。先设置小，方便验证；实际可调大
+MAX_HISTORY = 20 # 最多保留的历史消息数(不含 system)。约能容纳最近 10 轮对话，满足验收
 
 logger = logging.getLogger("pkm_assistant")
 

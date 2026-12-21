@@ -31,6 +31,15 @@ def main():
             break
         if not request.strip():
             continue
+        if request.strip().lower() == "/context":
+            print(f"=== Agent 当前看到 {len(messages)} 条消息 ===")
+            for i, m in enumerate(messages):
+                role = m.get("role", "?")
+                content = m.get("content")
+                if content is None:
+                    content = m.get("tool_calls")
+                print(f"{i}. [{role}] {str(content)[:100]}")
+            continue
         answer = harness.run(config, request, messages=messages)
         print("Agent:", answer)
         print(config.report())
