@@ -20,12 +20,11 @@ MAX_HISTORY = 20 # 最多保留的历史消息数(不含 system)。约能容纳�
 
 logger = logging.getLogger("pkm_assistant")
 
-def run(config: Config, user_request, messages= None):
+def run(config: Config, user_request, messages= None, system_prompt= None):
     if messages is None:
         messages = []
-
     if not messages:     # 历史为空 = 会话刚开始，先放 system 消息
-        messages.append({"role": "system", "content": config.system_prompt})
+        messages.append({"role": "system", "content": system_prompt or config.system_prompt})
     messages.append({"role": "user", "content": user_request})
     trim(messages=messages) # 从第1条开始删除，砍掉最旧的中间部分
 

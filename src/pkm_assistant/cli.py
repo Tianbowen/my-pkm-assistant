@@ -3,6 +3,7 @@
 import sys
 from . import harness
 from .config import Config
+from pathlib import Path
 
 # 此次开发
 
@@ -32,13 +33,26 @@ def main():
         if not request.strip():
             continue
         if request.strip().lower() == "/context":
-            print(f"=== Agent 当前看到 {len(messages)} 条消息 ===")
+            print(f"=== Agent 当前看到 {len(messages)} 条消息 ===")            
             for i, m in enumerate(messages):
                 role = m.get("role", "?")
                 content = m.get("content")
                 if content is None:
                     content = m.get("tool_calls")
                 print(f"{i}. [{role}] {str(content)[:100]}")
+            continue
+        if request.strip().startswith("/review"):
+            parts = request.strip().split(maxsplit=1)
+            if len(parts) < 2:
+                print("用法：/review <diff 文件路径>")
+                continue
+            from .skills import code_review
+            try:
+                diff_text = Path(parts[1].strip()).read_text(encoding="utf-8")
+            except Exception as e:
+                print(f"错误：读取 diff 失败：{e}")
+                continue
+            print(code_review.run(config, diff_text))
             continue
         answer = harness.run(config, request, messages=messages)
         print("Agent:", answer)
